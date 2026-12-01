@@ -9,6 +9,15 @@ from typing import Any
 
 from app.seed import SEED_ROWS
 
+# 演练排班导入的内部表：不是独立业务模块，不参与概览的模块数量统计。
+INTERNAL_MODULES = {
+    "training_import_batch",
+    "training_import_row",
+    "training_booking",
+    "training_notice",
+    "training_booking_change",
+    "training_team",
+}
 
 class Store:
     def __init__(self) -> None:
@@ -17,7 +26,11 @@ class Store:
         }
 
     def module_names(self) -> list[str]:
-        return sorted(self._tables)
+        return sorted(name for name in self._tables if name not in INTERNAL_MODULES)
+
+    def internal_rows(self, module: str) -> list[dict[str, Any]]:
+        """内部表的读写入口，语义上不进入业务模块清单。"""
+        return self.rows(module)
 
     def rows(self, module: str) -> list[dict[str, Any]]:
         return self._tables.setdefault(module, [])

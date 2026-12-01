@@ -28,6 +28,13 @@
       </span>
     </p>
 
+    <TrainingSchedulePanel v-if="meta.key === 'training'" />
+    <DispatchBookingPanel
+      v-if="meta.key === 'team_deploy'"
+      :key="panelVersion"
+      @changed="reload"
+    />
+
     <form class="filter-bar" @submit.prevent="reload">
       <label v-for="field in filterFields" :key="field" class="filter-item">
         <span>{{ field }}</span>
@@ -104,10 +111,14 @@ import {
   runAction as applyAction,
 } from '@/api/backend-service'
 import type { EntryRow } from '@/data/types'
+import DispatchBookingPanel from '@/views/DispatchBookingPanel.vue'
+import TrainingSchedulePanel from '@/views/TrainingSchedulePanel.vue'
 
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)
 const rows = ref<EntryRow[]>([])
+// 排班面板和通用列表改的是同一批调度单/演练记录，操作后一起刷新。
+const panelVersion = ref(0)
 const total = ref(0)
 const errorMessage = ref('')
 const filters = ref<Record<string, string>>({})
@@ -178,6 +189,8 @@ async function runAction(action: string, row: EntryRow) {
 
 async function reload() {
   errorMessage.value = ''
+  // 只在队伍调度面板确认出动后重挂面板，避免演练页每次刷新都回到默认批次。
+  if (meta.key === 'team_deploy') panelVersion.value += 1
   try {
     const payload = await listEntries(meta.key, filters.value)
     rows.value = payload.items
